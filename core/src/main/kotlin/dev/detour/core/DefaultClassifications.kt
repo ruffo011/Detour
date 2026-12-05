@@ -27,7 +27,11 @@ object DefaultClassifications {
     )
 
     /** Suggested Allowed apps (editable). Banking apps are picked during onboarding. */
+    /** Detour Social: the locked-down Instagram (messages and friends only). Its limits are built in. */
+    const val SOCIAL = "dev.detour.social"
+
     val SUGGESTED_ALLOWED: Set<String> = setOf(
+        SOCIAL,
         "com.google.android.apps.messaging",          // Google Messages (SMS)
         "com.facebook.orca",                          // Messenger
         "com.google.android.apps.maps",

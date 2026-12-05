@@ -3,12 +3,13 @@
 A privacy-first Android app to interrupt mindless phone use and redirect you to something healthier.
 
 Detour is a personal tool, installed from your own computer over USB, never published to the
-Play Store. It is two apps built from this one project:
+Play Store. It is three apps built from this one project:
 
 | App | Package | What it knows | Internet? |
 |---|---|---|---|
 | **Detour** (`guard`) | `dev.detour.guard` | Everything personal: which apps you use, check-ins, alternatives, intentions | **No.** The build fails if it ever gets network permission |
 | **Detour Filter** (`filter`) | `dev.detour.filter` | Only the list of blocked domains | Yes, only to forward DNS lookups for Chrome |
+| **Detour Social** (`social`) | `dev.detour.social` | Your Instagram login session (cookies), like any browser | Yes, only to instagram.com |
 
 No Accessibility service, no Device Admin, no analytics, ads or crash reporting.
 
@@ -322,6 +323,40 @@ screen says it's ready, once a week. It's never a notification. It shows:
   stayed well under it, an opens limit set at your busiest day, or allowed hours trimmed to the
   hours you actually used (with an hour of slack). Nothing is suggested during the observe week.
 
+## 14. Detour Social: Instagram for friends only
+
+A third app that shows **Instagram's own website** with the attention traps removed. It keeps
+the parts Instagram was originally for:
+- **Messages** (including photos you send and posts friends share with you)
+- the **Following** feed (only accounts you follow, newest first, no suggested posts)
+- **Stories**, people's **profiles**, and **Search** for people
+
+**Blocked:** the Reels feed, the Explore grid, hashtag and place feeds, Instagram's algorithmic
+home feed (Detour Social always opens Following instead), and "Suggested for you" sections. A reel
+a friend sends you opens as a single post, not in the swipeable Reels player. Links to other
+websites open in Chrome, where Detour Filter applies.
+
+**How it works:**
+- The app checks every page address before showing it (`SocialUrlPolicy`, unit-tested). That holds
+  even when Instagram switches pages without reloading.
+- A small script hides Reels/Explore links and "Suggested" sections. It finds them by their link
+  addresses and labels, not Instagram's ever-changing style names. If Instagram redesigns its site,
+  the address blocking keeps working, but a "Suggested" section might reappear until the script is
+  updated. The hiding assumes English as Instagram's language.
+- You log in on Instagram's own login page. Detour Social never reads the password, runs nothing of
+  its own on login or security-check pages, has no analytics, and doesn't talk to the other two apps.
+- It needs internet, so it's its own app: Detour (guard) must never have network access.
+- The Following feed has no cap: it continues into older posts from people you follow.
+
+**In Detour**, Detour Social is suggested as **Allowed**, with no pause and no budget, because its
+limits are built in. The real Instagram app stays Distracting.
+
+**Install:** in Android Studio pick **social** and press **Run ▶**, or run:
+
+```bash
+.\gradlew.bat :social:installDebug
+```
+
 ---
 
 ## Project layout
@@ -334,6 +369,8 @@ ipc/       Android library merged into both apps: the signature permission and t
            guard <-> filter contract.
 guard/     The Detour app. All personal data. No network permission.
 filter/    The Detour Filter app. Browser-only DNS VPN. Knows only the blocklist.
+social/    The Detour Social app. Instagram's website in a WebView, limited to messages,
+           friends' posts, stories, profiles and search.
 ```
 
 ## Privacy check

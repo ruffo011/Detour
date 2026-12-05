@@ -73,6 +73,17 @@ class CategoryResolverTest {
     }
 
     @Test
+    fun detourSocialIsAllowedWhileRealInstagramStaysDistracting() {
+        // Even on the day it's installed: a suggestion, so no 24-hour "new app" prompt.
+        val social = AppFacts(DefaultClassifications.SOCIAL, isLaunchable = true, isBrowser = false, installedAtMs = 1_000)
+        val r = CategoryResolver.resolve(social, null, device, nowMs = 2_000)
+        assertEquals(ALLOWED, r.category)
+        assertEquals(CategoryReason.SUGGESTED, r.reason)
+        assertFalse(r.needsDecision)
+        assertEquals(DISTRACTING, resolve(app("com.instagram.android")).category)
+    }
+
+    @Test
     fun userChoiceBeatsSuggestion() {
         val r = resolve(app("com.google.android.youtube"), choice = BLOCKED)
         assertEquals(BLOCKED, r.category)
