@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -106,6 +107,22 @@ class SocialActivity : ComponentActivity() {
         )
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(SocialUrlPolicy.MESSAGES)
+        openDebugUrl(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openDebugUrl(intent)
+    }
+
+    /**
+     * Debug builds only: `adb shell am start -n dev.detour.social/.SocialActivity --es debug_url <url>`
+     * opens an address directly, to test the page rules on a real phone. It goes through the same
+     * enforcement as Instagram's own in-page navigation. Release builds ignore it.
+     */
+    private fun openDebugUrl(intent: Intent?) {
+        if (!BuildConfig.DEBUG) return
+        intent?.getStringExtra("debug_url")?.let { web.loadUrl(it) }
     }
 
     private fun navButton(label: String, url: String) = Button(this).apply {
@@ -132,7 +149,7 @@ class SocialActivity : ComponentActivity() {
     }
 
     /** Carries out a policy decision. Returns true if the page must not be shown as is. */
-    private fun enforce(view: WebView, url: String): Boolean = when (val d = SocialUrlPolicy.decide(url)) {
+    private fun enforce(view: WebView, url: String): Boolean = when (val d = SocialUrlPolicy.decide(url).also { logDecision(url, it) }) {
         UrlDecision.Allow -> false
         is UrlDecision.Rewrite -> {
             view.loadUrl(d.url)
@@ -150,6 +167,13 @@ class SocialActivity : ComponentActivity() {
             }
             true
         }
+    }
+
+    /** Debug builds only: which kind of page was allowed/blocked (first path segment, no IDs or names). */
+    private fun logDecision(url: String, d: UrlDecision) {
+        if (!BuildConfig.DEBUG) return
+        val section = runCatching { Uri.parse(url).pathSegments.firstOrNull() ?: "/" }.getOrDefault("?")
+        Log.d("DetourSocial", "${d.javaClass.simpleName} /$section -> ${(d as? UrlDecision.Rewrite)?.url?.let { Uri.parse(it).path?.split('/')?.getOrNull(1) } ?: ""}")
     }
 
     private inner class Client : WebViewClient() {

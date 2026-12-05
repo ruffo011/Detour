@@ -34,7 +34,8 @@
   function hide(el) { if (el && !el.hasAttribute('data-detour-hidden')) el.setAttribute('data-detour-hidden', '1'); }
 
   // Instagram's own bottom/side navigation: the smallest block holding both the Reels and the
-  // Messages links. Detour Social has its own native navigation instead.
+  // Messages links, plus the fixed bar frame around it (otherwise an empty strip stays on screen).
+  // Detour Social has its own native navigation instead.
   function hideInstagramNav() {
     var reels = document.querySelectorAll('a[href="/reels/"]');
     for (var i = 0; i < reels.length; i++) {
@@ -42,6 +43,15 @@
       for (var depth = 0; el && depth < 8; depth++, el = el.parentElement) {
         if (el.querySelector && el.querySelector('a[href^="/direct/"]')) {
           if (el.getBoundingClientRect().height < 160) hide(el);
+          break;
+        }
+      }
+      // Walk further up to the fixed frame pinned to the bottom of the screen.
+      for (var up = reels[i].parentElement, d = 0; up && up !== document.body && d < 12; up = up.parentElement, d++) {
+        var cs = getComputedStyle(up);
+        if (cs.position === 'fixed' || cs.position === 'sticky') {
+          var r = up.getBoundingClientRect();
+          if (r.height < 200 && r.bottom >= window.innerHeight - 4) hide(up);
           break;
         }
       }
@@ -92,6 +102,7 @@
       var p = new URL(url, location.href).pathname.toLowerCase();
       if (p.indexOf('/reels') === 0) return true;
       if (p.indexOf('/explore') === 0 && p.indexOf('/explore/search') !== 0) return true;
+      if (p.indexOf('/explore/search/keyword') === 0) return true;
     } catch (e) {}
     return false;
   }

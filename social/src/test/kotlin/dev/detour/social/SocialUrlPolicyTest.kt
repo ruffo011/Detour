@@ -35,7 +35,15 @@ class SocialUrlPolicyTest {
         assertAllowed("/some_friend/tagged/")
         assertAllowed("/some_friend/reels/") // a friend's own reels tab: their content, not a feed
         assertAllowed("/explore/search/")
-        assertAllowed("/explore/search/keyword/?q=alex")
+        assertAllowed("/explore/search/?q=alex")
+    }
+
+    @Test
+    fun keywordAndHashtagResultsAreBlocked() {
+        // Found on the phone: Instagram forwards /explore/tags/x/ to keyword results, a grid of strangers' posts.
+        assertBlocked("/explore/search/keyword/?q=%23cats")
+        assertBlocked("/explore/search/keyword/?q=cats")
+        assertEquals(SocialUrlPolicy.SEARCH, (decide("/explore/search/keyword/?q=cats") as UrlDecision.Block).url)
     }
 
     @Test

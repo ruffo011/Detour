@@ -83,6 +83,10 @@ object SocialUrlPolicy {
             first == "reel" || first == "reels" -> UrlDecision.Block(MESSAGES, "Reels aren't available in Detour Social.")
 
             // Search for people is fine; the Explore grid and hashtag/place feeds are discovery feeds.
+            // Instagram forwards hashtag pages to keyword results (/explore/search/keyword/…), which
+            // are a grid of strangers' posts: blocked too.
+            first == "explore" && segments.getOrNull(1) == "search" && segments.getOrNull(2) == "keyword" ->
+                UrlDecision.Block(SEARCH, "Keyword and hashtag results aren't available. Search finds people.")
             first == "explore" && segments.getOrNull(1) == "search" -> UrlDecision.Allow
             first == "explore" -> UrlDecision.Block(MESSAGES, "Explore isn't available in Detour Social.")
 
