@@ -122,7 +122,10 @@ class SocialActivity : ComponentActivity() {
      */
     private fun openDebugUrl(intent: Intent?) {
         if (!BuildConfig.DEBUG) return
-        intent?.getStringExtra("debug_url")?.let { web.loadUrl(it) }
+        val url = intent?.getStringExtra("debug_url") ?: return
+        // Only Instagram addresses: the activity is reachable by other apps, which must never be able
+        // to make Detour Social show some other website.
+        if (SocialUrlPolicy.isInstagramHost(Uri.parse(url).host) && Uri.parse(url).scheme == "https") web.loadUrl(url)
     }
 
     private fun navButton(label: String, url: String) = Button(this).apply {
