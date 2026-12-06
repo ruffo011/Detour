@@ -116,6 +116,14 @@ class StoriesRow(private val context: Context, private val userAgent: String, pr
 
     private var onHome = false
     private var items: List<StoryItem> = emptyList()
+    private var textColor = Color.WHITE
+    private val labels = mutableListOf<TextView>()
+
+    /** Name color, to contrast with the page background (see SocialActivity.applyBackground). */
+    fun setTextColor(color: Int) {
+        textColor = color
+        labels.forEach { it.setTextColor(color) }
+    }
 
     /** Call when the main view changes page: the row only shows on Home (the Following feed). */
     fun setOnHome(home: Boolean) {
@@ -147,6 +155,7 @@ class StoriesRow(private val context: Context, private val userAgent: String, pr
     private fun show(list: List<StoryItem>) {
         items = list
         strip.removeAllViews()
+        labels.clear()
         for (item in list) strip.addView(bubble(item))
         view.visibility = if (onHome) View.VISIBLE else View.GONE
     }
@@ -169,7 +178,9 @@ class StoriesRow(private val context: Context, private val userAgent: String, pr
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
             maxWidth = dp(72)
+            setTextColor(textColor)
         }
+        labels += label
         loadAvatar(item.imageUrl, avatar)
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL

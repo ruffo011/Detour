@@ -10,7 +10,7 @@
 
   // Only ever runs in the main view (Instagram doesn't allow its pages in frames anyway).
   if (window.top !== window) {
-    window.__detourSocial = { apply: function () {}, openOwnProfile: function () {} };
+    window.__detourSocial = { apply: function () {}, openOwnProfile: function () {}, refreshBackground: function () {} };
     return;
   }
 
@@ -165,6 +165,20 @@
     }
   }
 
+  // Tell the app the page's background color (only on change), so its own bars match it.
+  // Instagram picks dark or light by its own setting, not always the phone's.
+  var reportedBg = null;
+  function reportBackground() {
+    if (!window.DetourSocialBridge || !document.body) return;
+    var m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(getComputedStyle(document.body).backgroundColor);
+    if (!m || (m[4] !== undefined && parseFloat(m[4]) < 1)) return; // not painted yet
+    var hex = '#' + [m[1], m[2], m[3]].map(function (v) { return ('0' + parseInt(v, 10).toString(16)).slice(-2); }).join('');
+    if (hex !== reportedBg) {
+      reportedBg = hex;
+      try { window.DetourSocialBridge.postMessage('bg:' + hex); } catch (e) {}
+    }
+  }
+
   function openOwnProfile() {
     var link = ownProfileLink();
     if (link) location.href = link.getAttribute('href');
@@ -202,6 +216,7 @@
     hideSearchGrid();
     confirmStoryView();
     reportUsername();
+    reportBackground();
     report();
   }
   function schedule() {
@@ -232,8 +247,18 @@
   window.addEventListener('popstate', schedule);
 
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  // Instagram switches dark/light by changing a class, not content: watch for that too, so the
+  // app's bars follow at once.
+  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+  document.addEventListener('DOMContentLoaded', function () {
+    new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
+  });
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule); } catch (e) {}
   document.addEventListener('DOMContentLoaded', schedule);
 
-  window.__detourSocial = { apply: apply, openOwnProfile: openOwnProfile };
+  // The app calls this after the phone switches dark/light: report the color again even if unchanged.
+  function refreshBackground() { reportedBg = null; reportBackground(); }
+
+  window.__detourSocial = { apply: apply, openOwnProfile: openOwnProfile, refreshBackground: refreshBackground };
   schedule();
 })();

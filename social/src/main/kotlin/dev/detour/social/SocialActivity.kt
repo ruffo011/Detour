@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -28,6 +29,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -46,6 +48,8 @@ import androidx.webkit.WebViewFeature
 class SocialActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var stories: StoriesRow
+    private lateinit var root: LinearLayout
+    private lateinit var navBar: LinearLayout
     private val pageScript by lazy { assets.open("social.js").bufferedReader().use { it.readText() } }
     private val prefs by lazy { getSharedPreferences("social", MODE_PRIVATE) }
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -84,11 +88,17 @@ class SocialActivity : ComponentActivity() {
             WebViewCompat.addDocumentStartJavaScript(web, pageScript, origins)
         }
         // The page script reports which account is logged in, for the Profile tab. Only Instagram
-        // pages can send to it, and the only message understood is "username:<name>".
+        // pages can send to it, and the only messages understood are "username:<name>" and
+        // "bg:#rrggbb" (the page's background color, so the app's own bars match it).
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, "DetourSocialBridge", origins) { _, message, _, _, _ ->
                 val data = message.data ?: return@addWebMessageListener
-                if (data.startsWith("username:")) {
+                if (data.startsWith("bg:")) {
+                    PageColors.parse(data.removePrefix("bg:"))?.let { color ->
+                        applyBackground(color)
+                        if (color != prefs.getInt(K_BACKGROUND, PageColors.INSTAGRAM_DARK)) prefs.edit { putInt(K_BACKGROUND, color) }
+                    }
+                } else if (data.startsWith("username:")) {
                     val name = data.removePrefix("username:").lowercase()
                     if (SocialUrlPolicy.isUsername(name) && name != prefs.getString(K_USERNAME, null)) {
                         prefs.edit { putString(K_USERNAME, name) }
@@ -117,12 +127,15 @@ class SocialActivity : ComponentActivity() {
             addView(stories.reader, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
-        val root = LinearLayout(this).apply {
+        navBar = bar
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(stories.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
+        // Until a page reports its color: the last one seen, else Instagram's dark background.
+        applyBackground(prefs.getInt(K_BACKGROUND, PageColors.INSTAGRAM_DARK))
         // Edge-to-edge (Android 15+): keep content clear of the status bar, nav bar and keyboard.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
@@ -148,6 +161,39 @@ class SocialActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openDebugUrl(intent)
+    }
+
+    /**
+     * One background everywhere: the page's own color behind the status bar, stories row, bottom
+     * bar and nav bar, with text and system icons in the matching contrast.
+     */
+    private fun applyBackground(color: Int) {
+        val dark = PageColors.isDark(color)
+        val text = if (dark) Color.WHITE else Color.BLACK
+        root.setBackgroundColor(color)
+        web.setBackgroundColor(color) // also what shows before a page has drawn
+        for (i in 0 until navBar.childCount) (navBar.getChildAt(i) as? Button)?.setTextColor(text)
+        stories.setTextColor(text)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    /**
+     * The phone switched dark/light (the activity handles uiMode itself, so the page isn't
+     * reloaded). Recolor at once with the likely color, then ask the page for its real one: it
+     * takes Instagram a moment to restyle.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val night = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applyBackground(if (night) PageColors.INSTAGRAM_DARK else Color.WHITE)
+        for (delay in longArrayOf(300, 1_000, 2_500)) {
+            web.postDelayed({
+                web.evaluateJavascript("window.__detourSocial && window.__detourSocial.refreshBackground()", null)
+            }, delay)
+        }
     }
 
     /** Your own profile, from the username the page script reported; otherwise via Instagram's own link. */
@@ -293,6 +339,28 @@ class SocialActivity : ComponentActivity() {
     companion object {
         private const val TAG = "DetourSocial"
         private const val K_USERNAME = "username"
+
+        private const val K_BACKGROUND = "background"
+    }
+}
+
+/** The page background the app's own bars copy. Pure; unit-tested. */
+object PageColors {
+    /** Instagram's page background in dark mode: the default until a page reports its own. */
+    const val INSTAGRAM_DARK: Int = 0xFF0C1014.toInt()
+
+    /** "#rrggbb" from the page script, opaque; anything else is ignored. */
+    fun parse(hex: String): Int? {
+        if (!Regex("#[0-9a-fA-F]{6}").matches(hex)) return null
+        return (0xFF shl 24) or hex.substring(1).toInt(16)
+    }
+
+    /** Dark enough for white text (perceived brightness below the midpoint). */
+    fun isDark(color: Int): Boolean {
+        val r = (color shr 16) and 0xFF
+        val g = (color shr 8) and 0xFF
+        val b = color and 0xFF
+        return (r * 299 + g * 587 + b * 114) / 1000 < 128
     }
 }
 
