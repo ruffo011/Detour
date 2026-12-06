@@ -3,13 +3,14 @@
 A privacy-first Android app to interrupt mindless phone use and redirect you to something healthier.
 
 Detour is a personal tool, installed from your own computer over USB, never published to the
-Play Store. It is three apps built from this one project:
+Play Store. It is four apps built from this one project:
 
 | App | Package | What it knows | Internet? |
 |---|---|---|---|
 | **Detour** (`guard`) | `dev.detour.guard` | Everything personal: which apps you use, check-ins, alternatives, intentions | **No.** The build fails if it ever gets network permission |
 | **Detour Filter** (`filter`) | `dev.detour.filter` | Only the list of blocked domains | Yes, only to forward DNS lookups for Chrome |
 | **Detour Social** (`social`) | `dev.detour.social` | Your Instagram login session (cookies), like any browser | Yes, only to instagram.com |
+| **Detour Tube** (`tube`) | `dev.detour.tube` | Your YouTube/Google login session (cookies), like any browser | Yes, only to youtube.com (and Google's sign-in pages) |
 
 No Accessibility service, no Device Admin, no analytics, ads or crash reporting.
 
@@ -354,7 +355,7 @@ player. Links to other websites open in Chrome, where Detour Filter applies.
   the address blocking keeps working, but a "Suggested" section might reappear until the script is
   updated. The hiding assumes English as Instagram's language.
 - You log in on Instagram's own login page. Detour Social never reads the password, runs nothing of
-  its own on login or security-check pages, has no analytics, and doesn't talk to the other two apps.
+  its own on login or security-check pages, has no analytics, and doesn't talk to the other apps.
 - It needs internet, so it's its own app: Detour (guard) must never have network access.
 - The Following feed has no cap: it continues into older posts from people you follow.
 
@@ -365,6 +366,51 @@ limits are built in. The real Instagram app stays Distracting.
 
 ```bash
 .\gradlew.bat :social:installDebug
+```
+
+---
+
+## 15. Detour Tube: YouTube for what you chose
+
+A fourth app that shows **YouTube's own mobile website** without the parts built to keep you
+watching. The bottom bar has **Home · Search · Library**:
+- **Home:** your **Subscriptions** feed, newest first. YouTube's recommended home page is never
+  shown.
+- **Search,** with Shorts removed from the results.
+- **Videos,** with comments, likes and the description. Suggested videos under a video are hidden,
+  and so is the Next video button (inside a playlist it stays, and plays the playlist's next video).
+- **Channels:** their videos, live streams, playlists, posts and about page.
+- **Library:** history, Watch later, liked videos and your playlists.
+- **Full screen** (turns the phone sideways).
+
+**Blocked:** the recommended home feed, Shorts (feed, shelves and a channel's Shorts tab, which
+opens Videos instead), Explore, Trending, and anything else not on the list above. A Short someone
+shares plays as a normal video. When a video ends, Detour Tube refuses to autoplay into another one
+unless you tapped (a playlist still continues). Links to other websites open in Chrome, where
+Detour Filter applies.
+
+**How it works:**
+- The app checks every page address before showing it (`TubeUrlPolicy`, unit-tested), including
+  when YouTube switches pages without reloading.
+- A small script hides Shorts, suggestions and YouTube's own bottom bar. It finds them by YouTube's
+  element names (`ytm-…`) and link addresses, not its style names. The Next/Previous button hiding
+  uses English labels.
+- You sign in on Google's own page. Detour Tube runs nothing of its own on Google's sign-in pages,
+  has no analytics, and doesn't talk to the other apps.
+
+**Known limits:**
+- YouTube's ads still play: there's no ad blocking.
+- No background or picture-in-picture playback: leave the app and the video stops.
+- If YouTube redesigns its site, address blocking keeps working, but a Shorts shelf or suggestions
+  might reappear until the script is updated.
+
+**In Detour**, Detour Tube is suggested as **Allowed**, with no pause and no budget. The real
+YouTube app stays Distracting.
+
+**Install:** in Android Studio pick **tube** and press **Run ▶**, or run:
+
+```bash
+.\gradlew.bat :tube:installDebug
 ```
 
 ---
@@ -381,6 +427,8 @@ guard/     The Detour app. All personal data. No network permission.
 filter/    The Detour Filter app. Browser-only DNS VPN. Knows only the blocklist.
 social/    The Detour Social app. Instagram's website in a WebView, limited to messages,
            friends' posts, stories, profiles and search.
+tube/      The Detour Tube app. YouTube's website in a WebView, limited to your subscriptions,
+           search, videos, channels and your library. No Shorts, no suggestions.
 ```
 
 ## Privacy check

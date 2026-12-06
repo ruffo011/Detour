@@ -84,6 +84,16 @@ class CategoryResolverTest {
     }
 
     @Test
+    fun detourTubeIsAllowedWhileRealYouTubeStaysDistracting() {
+        val tube = AppFacts(DefaultClassifications.TUBE, isLaunchable = true, isBrowser = false, installedAtMs = 1_000)
+        val r = CategoryResolver.resolve(tube, null, device, nowMs = 2_000)
+        assertEquals(ALLOWED, r.category)
+        assertEquals(CategoryReason.SUGGESTED, r.reason)
+        assertFalse(r.needsDecision)
+        assertEquals(DISTRACTING, resolve(app("com.google.android.youtube")).category)
+    }
+
+    @Test
     fun userChoiceBeatsSuggestion() {
         val r = resolve(app("com.google.android.youtube"), choice = BLOCKED)
         assertEquals(BLOCKED, r.category)

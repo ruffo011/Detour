@@ -30,8 +30,12 @@ object DefaultClassifications {
     /** Detour Social: the locked-down Instagram (messages and friends only). Its limits are built in. */
     const val SOCIAL = "dev.detour.social"
 
+    /** Detour Tube: the locked-down YouTube (subscriptions, search, library; no Shorts). */
+    const val TUBE = "dev.detour.tube"
+
     val SUGGESTED_ALLOWED: Set<String> = setOf(
         SOCIAL,
+        TUBE,
         "com.google.android.apps.messaging",          // Google Messages (SMS)
         "com.facebook.orca",                          // Messenger
         "com.google.android.apps.maps",
