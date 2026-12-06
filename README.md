@@ -326,15 +326,21 @@ screen says it's ready, once a week. It's never a notification. It shows:
 ## 14. Detour Social: Instagram for friends only
 
 A third app that shows **Instagram's own website** with the attention traps removed. It keeps
-the parts Instagram was originally for:
-- **Messages** (including photos you send and posts friends share with you)
-- the **Following** feed (only accounts you follow, newest first, no suggested posts)
-- **Stories**, people's **profiles**, and **Search** for people
+the parts Instagram was originally for. The bottom bar has **Home · Messages · Search · Profile**:
+- **Home:** Instagram's home page with the **stories bar** on top. Posts from accounts you don't
+  follow (they show a "Follow" button), ads and "Suggested" sections are hidden, so you see friends'
+  posts. They're in Instagram's order. For **newest first**, open the Instagram logo menu at the
+  top and choose **Following**.
+- **Messages,** including sending photos.
+- **Search** for people.
+- **Profile:** your own profile. Detour Social picks up which account you're logged into, including
+  after switching accounts.
+- **Posts' comments and likes,** stories, people's profiles.
+- **Posting:** new posts and stories.
 
-**Blocked:** the Reels feed, the Explore grid, hashtag and place feeds, Instagram's algorithmic
-home feed (Detour Social always opens Following instead), and "Suggested for you" sections. A reel
-a friend sends you opens as a single post, not in the swipeable Reels player. Links to other
-websites open in Chrome, where Detour Filter applies.
+**Blocked:** the Reels feed, the Explore grid, hashtag, keyword and place feeds, and "Suggested
+for you" sections. A reel a friend sends you opens as a single post, not in the swipeable Reels
+player. Links to other websites open in Chrome, where Detour Filter applies.
 
 **How it works:**
 - The app checks every page address before showing it (`SocialUrlPolicy`, unit-tested). That holds

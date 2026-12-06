@@ -1,6 +1,7 @@
 package dev.detour.social
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
@@ -11,6 +12,7 @@ import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.CookieManager
+import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -23,29 +25,34 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 /**
- * Instagram's website, limited to messages, friends' posts, stories, profiles and search.
+ * Instagram's website, limited to messages, friends' posts, stories, profiles, posting and search.
  *
  * - [SocialUrlPolicy] decides which pages may be shown; it's enforced for full page loads
  *   ([WebViewClient.shouldOverrideUrlLoading]) and for in-page navigation
  *   ([WebViewClient.doUpdateVisitedHistory]), so a blocked page never stays on screen.
- * - assets/social.js hides Reels/Explore links and "Suggested" sections on allowed pages.
- * - The bottom bar is native (Messages · Following · Search), so Instagram changing its website
- *   can't take it away.
+ * - assets/social.js hides Reels/Explore links, suggestions, ads and (on Home) posts from accounts
+ *   you don't follow, and tells the app your username for the Profile tab.
+ * - The bottom bar is native (Home · Messages · Search · Profile), so Instagram changing its
+ *   website can't take it away.
  */
 class SocialActivity : ComponentActivity() {
     private lateinit var web: WebView
     private val pageScript by lazy { assets.open("social.js").bufferedReader().use { it.readText() } }
+    private val prefs by lazy { getSharedPreferences("social", MODE_PRIVATE) }
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
-    /** Photo picker for attaching images in messages. */
+    /** File picker for photos in messages, new posts and stories. */
     private val pickFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        val uris = if (result.resultCode == Activity.RESULT_OK) pickedUris(result.data) else null
+        if (BuildConfig.DEBUG) Log.d(TAG, "file picker returned ${uris?.size ?: "nothing"}")
+        fileCallback?.onReceiveValue(uris)
         fileCallback = null
     }
 
@@ -70,18 +77,31 @@ class SocialActivity : ComponentActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
 
+        val origins = setOf("https://www.instagram.com", "https://instagram.com", "https://m.instagram.com")
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(
-                web, pageScript, setOf("https://www.instagram.com", "https://instagram.com", "https://m.instagram.com"),
-            )
+            WebViewCompat.addDocumentStartJavaScript(web, pageScript, origins)
+        }
+        // The page script reports which account is logged in, for the Profile tab. Only Instagram
+        // pages can send to it, and the only message understood is "username:<name>".
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "DetourSocialBridge", origins) { _, message, _, _, _ ->
+                val data = message.data ?: return@addWebMessageListener
+                if (data.startsWith("username:")) {
+                    val name = data.removePrefix("username:").lowercase()
+                    if (SocialUrlPolicy.isUsername(name) && name != prefs.getString(K_USERNAME, null)) {
+                        prefs.edit { putString(K_USERNAME, name) }
+                    }
+                }
+            }
         }
 
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            addView(navButton("Messages", SocialUrlPolicy.MESSAGES))
-            addView(navButton("Following", SocialUrlPolicy.FOLLOWING))
-            addView(navButton("Search", SocialUrlPolicy.SEARCH))
+            addView(navButton("Home") { web.loadUrl(SocialUrlPolicy.HOME) })
+            addView(navButton("Messages") { web.loadUrl(SocialUrlPolicy.MESSAGES) })
+            addView(navButton("Search") { web.loadUrl(SocialUrlPolicy.SEARCH) })
+            addView(navButton("Profile") { openProfile() })
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -115,6 +135,16 @@ class SocialActivity : ComponentActivity() {
         openDebugUrl(intent)
     }
 
+    /** Your own profile, from the username the page script reported; otherwise via Instagram's own link. */
+    private fun openProfile() {
+        val name = prefs.getString(K_USERNAME, null)
+        if (name != null) {
+            web.loadUrl("${SocialUrlPolicy.BASE}/$name/")
+        } else {
+            web.evaluateJavascript("window.__detourSocial && window.__detourSocial.openOwnProfile()", null)
+        }
+    }
+
     /**
      * Debug builds only: `adb shell am start -n dev.detour.social/.SocialActivity --es debug_url <url>`
      * opens an address directly, to test the page rules on a real phone. It goes through the same
@@ -128,12 +158,12 @@ class SocialActivity : ComponentActivity() {
         if (SocialUrlPolicy.isInstagramHost(Uri.parse(url).host) && Uri.parse(url).scheme == "https") web.loadUrl(url)
     }
 
-    private fun navButton(label: String, url: String) = Button(this).apply {
+    private fun navButton(label: String, onClick: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
         setBackgroundColor(Color.TRANSPARENT)
         layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-        setOnClickListener { web.loadUrl(url) }
+        setOnClickListener { onClick() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -176,7 +206,7 @@ class SocialActivity : ComponentActivity() {
     private fun logDecision(url: String, d: UrlDecision) {
         if (!BuildConfig.DEBUG) return
         val section = runCatching { Uri.parse(url).pathSegments.firstOrNull() ?: "/" }.getOrDefault("?")
-        Log.d("DetourSocial", "${d.javaClass.simpleName} /$section -> ${(d as? UrlDecision.Rewrite)?.url?.let { Uri.parse(it).path?.split('/')?.getOrNull(1) } ?: ""}")
+        Log.d(TAG, "${d.javaClass.simpleName} /$section -> ${(d as? UrlDecision.Rewrite)?.url?.let { Uri.parse(it).path?.split('/')?.getOrNull(1) } ?: ""}")
     }
 
     private inner class Client : WebViewClient() {
@@ -200,12 +230,27 @@ class SocialActivity : ComponentActivity() {
     }
 
     private inner class Chrome : WebChromeClient() {
-        /** Lets you attach photos in messages. */
+        /**
+         * Photo/video picker for messages, new posts and stories.
+         *
+         * Not `params.createIntent()`: Instagram lists file *extensions* (".jpg,.png,…") as accepted
+         * types, which makes that intent unusable (nothing can open it), so the picker never appeared.
+         */
         override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             fileCallback?.onReceiveValue(null)
             fileCallback = callback
+            val mimeTypes = FilePicker.mimeTypes(params.acceptTypes.toList()) { ext ->
+                MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            }
+            val multiple = params.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+            if (BuildConfig.DEBUG) Log.d(TAG, "file picker: accept=${params.acceptTypes.joinToString()} -> $mimeTypes multiple=$multiple")
+            val intent = Intent(Intent.ACTION_GET_CONTENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(if (mimeTypes.size == 1) mimeTypes.single() else "*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
+            if (mimeTypes.size > 1) intent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
             return try {
-                pickFile.launch(params.createIntent())
+                pickFile.launch(intent)
                 true
             } catch (_: ActivityNotFoundException) {
                 fileCallback = null
@@ -213,4 +258,28 @@ class SocialActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun pickedUris(data: Intent?): Array<Uri>? {
+        if (data == null) return null
+        val clip = data.clipData
+        if (clip != null && clip.itemCount > 0) return Array(clip.itemCount) { clip.getItemAt(it).uri }
+        return data.data?.let { arrayOf(it) }
+    }
+
+    companion object {
+        private const val TAG = "DetourSocial"
+        private const val K_USERNAME = "username"
+    }
+}
+
+/** Turns an HTML `accept` list into file types a picker understands. Pure; unit-tested. */
+object FilePicker {
+    // ".jpg,.png" becomes image/jpeg, image/png; real types and wildcards (like image/any) stay;
+    // unknown extensions are dropped; nothing usable gives an empty list (pick any file).
+    fun mimeTypes(accept: List<String>, mimeForExtension: (String) -> String?): List<String> =
+        accept.flatMap { it.split(',') }
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull { if (it.startsWith(".")) mimeForExtension(it.drop(1)) else it.takeIf { t -> '/' in t } }
+            .distinct()
 }

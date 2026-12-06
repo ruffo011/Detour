@@ -20,11 +20,29 @@ class SocialUrlPolicyTest {
     }
 
     @Test
-    fun homeIsAlwaysTheFollowingFeed() {
+    fun homeAndTheFollowingFeedAreAllowed() {
+        // Home has the stories bar; the page script filters its feed to people you follow.
+        assertAllowed("/")
+        assertAllowed("")
         assertAllowed("/?variant=following")
-        assertEquals(UrlDecision.Rewrite(SocialUrlPolicy.FOLLOWING), decide("/"))
-        assertEquals(UrlDecision.Rewrite(SocialUrlPolicy.FOLLOWING), decide(""))
-        assertEquals(UrlDecision.Rewrite(SocialUrlPolicy.FOLLOWING), decide("/?variant=home"))
+    }
+
+    @Test
+    fun commentsAndLikesAreAllowed() {
+        assertAllowed("/p/Cx1AbCdEf/comments/")
+        assertAllowed("/p/Cx1AbCdEf/liked_by/")
+        // Newer links carry the author's name.
+        assertAllowed("/some.friend/p/Cx1AbCdEf/")
+        assertAllowed("/some.friend/p/Cx1AbCdEf/comments/")
+        assertAllowed("/some.friend/p/Cx1AbCdEf/liked_by/")
+        assertEquals(UrlDecision.Rewrite("$ig/p/Cx1AbCdEf/"), decide("/some.friend/reel/Cx1AbCdEf/"))
+    }
+
+    @Test
+    fun postingIsAllowed() {
+        assertAllowed("/create/select/")
+        assertAllowed("/create/story/")
+        assertAllowed("/create/details/")
     }
 
     @Test
@@ -74,8 +92,8 @@ class SocialUrlPolicyTest {
     @Test
     fun unknownSectionsAreBlocked() {
         assertBlocked("/notifications/")
-        assertBlocked("/create/select/")
         assertBlocked("/some.friend/feed/unknown/")
+        assertBlocked("/some.friend/p/") // no post ID
         assertBlocked("/a-b-c/") // not a valid username
     }
 
@@ -113,5 +131,6 @@ class SocialUrlPolicyTest {
         assertFalse(SocialUrlPolicy.shouldInject("https://example.com/"))
         assertTrue(SocialUrlPolicy.shouldInject("$ig/direct/inbox/"))
         assertTrue(SocialUrlPolicy.shouldInject("$ig/?variant=following"))
+        assertTrue(SocialUrlPolicy.shouldInject("$ig/"))
     }
 }

@@ -75,6 +75,61 @@
     }
   }
 
+  // Home only: keep the stories bar and posts from people you follow. A post whose header has a
+  // "Follow" button is from an account you don't follow (a suggestion); "Sponsored" is an ad.
+  // Not applied on post/comment/like pages, so those stay complete.
+  function filterHomeFeed() {
+    if (location.pathname !== '/') return;
+    var posts = document.querySelectorAll('article');
+    for (var i = 0; i < posts.length; i++) {
+      var a = posts[i];
+      if (a.hasAttribute('data-detour-hidden')) continue;
+      var controls = a.querySelectorAll('button, div[role="button"], span, a');
+      for (var j = 0; j < controls.length && j < 60; j++) {
+        var t = (controls[j].textContent || '').trim();
+        if (controls[j].childElementCount <= 1 && (t === 'Follow' || t === 'Sponsored' || t === 'Paid partnership')) {
+          hide(a);
+          break;
+        }
+      }
+    }
+  }
+
+  // Your own profile link in Instagram's (hidden) navigation: the link holding your picture.
+  function ownProfileLink() {
+    var reels = document.querySelector('a[href="/reels/"]');
+    var scope = document;
+    if (reels) {
+      for (var el = reels.parentElement, d = 0; el && d < 10; el = el.parentElement, d++) {
+        if (el.querySelector('a[href^="/direct/"]')) { scope = el; break; }
+      }
+    }
+    var links = scope.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute('href') || '';
+      if (/^\/[A-Za-z0-9._]{1,30}\/$/.test(href) && links[i].querySelector('img')) return links[i];
+    }
+    return null;
+  }
+
+  // Tell the app which account is logged in, for its Profile tab (only on change).
+  var reportedUser = null;
+  function reportUsername() {
+    if (!window.DetourSocialBridge) return;
+    var link = ownProfileLink();
+    if (!link) return;
+    var name = link.getAttribute('href').replace(/\//g, '');
+    if (name && name !== reportedUser) {
+      reportedUser = name;
+      try { window.DetourSocialBridge.postMessage('username:' + name); } catch (e) {}
+    }
+  }
+
+  function openOwnProfile() {
+    var link = ownProfileLink();
+    if (link) location.href = link.getAttribute('href');
+  }
+
   // On the search page, only results (people) show: hide the Explore grid of post tiles.
   function hideSearchGrid() {
     if (location.pathname.toLowerCase().indexOf('/explore/search') !== 0) return;
@@ -88,7 +143,9 @@
     addStyle();
     hideInstagramNav();
     hideSuggestions();
+    filterHomeFeed();
     hideSearchGrid();
+    reportUsername();
   }
   function schedule() {
     if (scheduled) return;
@@ -120,6 +177,6 @@
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', schedule);
 
-  window.__detourSocial = { apply: apply };
+  window.__detourSocial = { apply: apply, openOwnProfile: openOwnProfile };
   schedule();
 })();

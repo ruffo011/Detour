@@ -22,12 +22,14 @@ sealed class UrlDecision {
  * Which parts of instagram.com Detour Social shows. Decided by the page address, which is far
  * more stable than Instagram's page layout.
  *
- * Allowed: messages, the Following feed, stories, single posts, people's profiles, search,
- * login/account pages. Blocked: Reels, Explore, hashtag/place discovery, the algorithmic home
- * feed (rewritten to Following), and anything unrecognized.
+ * Allowed: messages, the home page (with the stories bar; its feed is filtered to people you
+ * follow by the page script), the chronological Following feed, stories, single posts with their
+ * comments and likes, people's profiles, posting (new post / new story), search, login/account
+ * pages. Blocked: Reels, Explore, hashtag/keyword/place discovery, and anything unrecognized.
  */
 object SocialUrlPolicy {
     const val BASE = "https://www.instagram.com"
+    const val HOME = "$BASE/"
     const val MESSAGES = "$BASE/direct/inbox/"
     const val FOLLOWING = "$BASE/?variant=following"
     const val SEARCH = "$BASE/explore/search/"
@@ -39,10 +41,14 @@ object SocialUrlPolicy {
         "direct", "stories", "p", "reel", "reels", "tv", "explore", "accounts", "challenge",
         "about", "legal", "developer", "web", "api", "graphql", "ajax", "oauth", "emails", "session",
         "create", "notifications", "your_activity", "threads", "lite", "download",
+        // note: "create" is reserved (not a username) but allowed below as its own section
     )
 
     /** Second segments allowed on a profile (a person's own posts and lists, never a discovery feed). */
     private val PROFILE_TABS = setOf("tagged", "reels", "saved", "followers", "following")
+
+    /** A plausible Instagram username (and not one of Instagram's own sections). */
+    fun isUsername(name: String): Boolean = USERNAME.matches(name) && name !in RESERVED
 
     fun isInstagramHost(host: String?): Boolean {
         val h = host?.lowercase()?.trimEnd('.') ?: return false
@@ -70,11 +76,12 @@ object SocialUrlPolicy {
         val first = segments.firstOrNull()
 
         return when {
-            // Home: only the Following feed (accounts you follow, newest first, no suggestions).
-            first == null ->
-                if (query(uri)["variant"] == "following") UrlDecision.Allow else UrlDecision.Rewrite(FOLLOWING)
+            // Home: the normal home page (stories bar on top; the page script hides posts from
+            // accounts you don't follow, suggestions and ads), or the chronological Following feed.
+            first == null -> UrlDecision.Allow
 
             first == "direct" -> UrlDecision.Allow
+            first == "create" -> UrlDecision.Allow // posting: new post, new story
             first == "stories" -> UrlDecision.Allow
             first == "p" && segments.size >= 2 -> UrlDecision.Allow
 
@@ -91,6 +98,12 @@ object SocialUrlPolicy {
             first == "explore" -> UrlDecision.Block(MESSAGES, "Explore isn't available in Detour Social.")
 
             first == "accounts" || first == "challenge" -> UrlDecision.Allow
+
+            // Newer post links carry the author's name: /<username>/p/<id>/ (also .../comments/, .../liked_by/).
+            first !in RESERVED && USERNAME.matches(first) && segments.getOrNull(1) == "p" && segments.size >= 3 ->
+                UrlDecision.Allow
+            first !in RESERVED && USERNAME.matches(first) && segments.getOrNull(1) == "reel" && segments.size >= 3 ->
+                UrlDecision.Rewrite("$BASE/p/${original[2]}/")
 
             first !in RESERVED && USERNAME.matches(first) && (segments.size == 1 || segments[1] in PROFILE_TABS) ->
                 UrlDecision.Allow
