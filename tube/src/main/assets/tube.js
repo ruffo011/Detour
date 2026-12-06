@@ -34,6 +34,8 @@
     // Suggestions shown over the end of a video, and the autoplay countdown.
     '.ytp-ce-element', '.ytp-endscreen-content', '.ytp-autonav-endscreen', '.ytp-autonav-endscreen-countdown-overlay',
     '.ytp-suggestion-set', '.ytp-videowall-still', '.ytm-autonav-bar',
+    // The row of suggested videos you get by swiping up in full screen.
+    'player-fullscreen-controls .fullscreen-controls', '.ytFullscreenVideoRecommendationsHost', 'ytm-endscreen-video-renderer',
     '[data-detour-hidden]'
   ].join(', ') + ' { display: none !important; }' +
     // Without YouTube's bottom bar, drop the space it reserved.
