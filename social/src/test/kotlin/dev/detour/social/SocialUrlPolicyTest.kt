@@ -20,11 +20,13 @@ class SocialUrlPolicyTest {
     }
 
     @Test
-    fun homeAndTheFollowingFeedAreAllowed() {
-        // Home has the stories bar; the page script filters its feed to people you follow.
-        assertAllowed("/")
-        assertAllowed("")
+    fun homeIsAlwaysTheFollowingFeed() {
+        // Found on the phone: filtering the algorithmic home feed left mostly blank gaps (it's
+        // mostly suggestions and ads). The stories bar comes from a strip on top of Following.
         assertAllowed("/?variant=following")
+        assertEquals(UrlDecision.Rewrite(SocialUrlPolicy.FOLLOWING), decide("/"))
+        assertEquals(UrlDecision.Rewrite(SocialUrlPolicy.FOLLOWING), decide(""))
+        assertEquals(UrlDecision.Rewrite(SocialUrlPolicy.FOLLOWING), decide("/?variant=home"))
     }
 
     @Test

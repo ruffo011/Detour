@@ -327,18 +327,19 @@ screen says it's ready, once a week. It's never a notification. It shows:
 
 A third app that shows **Instagram's own website** with the attention traps removed. It keeps
 the parts Instagram was originally for. The bottom bar has **Home · Messages · Search · Profile**:
-- **Home:** Instagram's home page with the **stories bar** on top. Posts from accounts you don't
-  follow (they show a "Follow" button), ads and "Suggested" sections are hidden, so you see friends'
-  posts. They're in Instagram's order. For **newest first**, open the Instagram logo menu at the
-  top and choose **Following**.
+- **Home:** the **stories bar** on top, then the **Following** feed: posts from people you
+  follow, newest first. Instagram's own home page is mostly ads and suggested posts, so it's never
+  shown. The stories bar comes from it, though: an invisible second view loads that page, reads
+  only the names and pictures from its stories bar, and Detour Social draws them as its own row.
+  Tap one to watch that person's stories. Use the **+** at the top to post.
 - **Messages,** including sending photos.
 - **Search** for people.
 - **Profile:** your own profile. Detour Social picks up which account you're logged into, including
   after switching accounts.
 - **Posts' comments and likes,** stories, people's profiles.
-- **Posting:** new posts and stories.
+- **Posting:** new posts and stories (the phone's photo picker opens).
 
-**Blocked:** the Reels feed, the Explore grid, hashtag, keyword and place feeds, and "Suggested
+**Blocked:** Instagram's algorithmic home feed, the Reels feed, the Explore grid, hashtag, keyword and place feeds, and "Suggested
 for you" sections. A reel a friend sends you opens as a single post, not in the swipeable Reels
 player. Links to other websites open in Chrome, where Detour Filter applies.
 

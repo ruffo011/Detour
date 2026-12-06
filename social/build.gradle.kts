@@ -57,4 +57,5 @@ dependencies {
     implementation(libs.androidx.webkit)
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303") // real org.json for JVM tests (Android's is a stub)
 }

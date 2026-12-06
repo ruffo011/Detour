@@ -20,6 +20,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -44,6 +45,7 @@ import androidx.webkit.WebViewFeature
  */
 class SocialActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private lateinit var stories: StoriesRow
     private val pageScript by lazy { assets.open("social.js").bufferedReader().use { it.readText() } }
     private val prefs by lazy { getSharedPreferences("social", MODE_PRIVATE) }
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -98,14 +100,30 @@ class SocialActivity : ComponentActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            addView(navButton("Home") { web.loadUrl(SocialUrlPolicy.HOME) })
+            addView(navButton("Home") {
+                stories.refresh(force = true)
+                web.loadUrl(SocialUrlPolicy.FOLLOWING)
+            })
             addView(navButton("Messages") { web.loadUrl(SocialUrlPolicy.MESSAGES) })
             addView(navButton("Search") { web.loadUrl(SocialUrlPolicy.SEARCH) })
             addView(navButton("Profile") { openProfile() })
         }
+        stories = StoriesRow(this, web.settings.userAgentString) { item ->
+            web.loadUrl(
+                if (item.isOwn) "${SocialUrlPolicy.BASE}/create/story/"
+                else "${SocialUrlPolicy.BASE}/stories/${item.name}/",
+            )
+        }
+        // The stories reader sits behind the main view at full size (invisible), so Instagram lays
+        // its home page out normally; the main view covers it.
+        val content = FrameLayout(this).apply {
+            addView(stories.reader, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(web, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(stories.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         // Edge-to-edge (Android 15+): keep content clear of the status bar, nav bar and keyboard.
@@ -177,6 +195,7 @@ class SocialActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        stories.destroy()
         web.destroy()
         super.onDestroy()
     }
@@ -218,6 +237,7 @@ class SocialActivity : ComponentActivity() {
         /** Also fires for Instagram's in-page navigation (history.pushState). */
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             super.doUpdateVisitedHistory(view, url, isReload)
+            stories.setOnHome(url.contains("variant=following"))
             val d = SocialUrlPolicy.decide(url)
             if (d !is UrlDecision.Allow && d !is UrlDecision.External) enforce(view, url)
         }
@@ -230,6 +250,13 @@ class SocialActivity : ComponentActivity() {
     }
 
     private inner class Chrome : WebChromeClient() {
+        /** Debug builds only: forward the page script's own counters ("[detour] …") to the log. */
+        override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage): Boolean {
+            val msg = consoleMessage.message()
+            if (BuildConfig.DEBUG && msg.startsWith("[detour]")) Log.d(TAG, msg)
+            return true
+        }
+
         /**
          * Photo/video picker for messages, new posts and stories.
          *

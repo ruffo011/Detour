@@ -8,6 +8,12 @@
 (function () {
   if (window.__detourSocial) { window.__detourSocial.apply(); return; }
 
+  // Only ever runs in the main view (Instagram doesn't allow its pages in frames anyway).
+  if (window.top !== window) {
+    window.__detourSocial = { apply: function () {}, openOwnProfile: function () {} };
+    return;
+  }
+
   function isQuietPage() {
     var p = location.pathname.toLowerCase();
     return p.indexOf('/accounts/') === 0 || p.indexOf('/challenge/') === 0;
@@ -31,7 +37,14 @@
     root.appendChild(s);
   }
 
-  function hide(el) { if (el && !el.hasAttribute('data-detour-hidden')) el.setAttribute('data-detour-hidden', '1'); }
+  // Safety rule: never hide the page's main area or anything holding more than one post, whatever
+  // asked for it. (Hiding a too-big container once blanked the whole Home feed.)
+  function hide(el) {
+    if (!el || el.hasAttribute('data-detour-hidden')) return;
+    if (el === document.body || el.tagName === 'MAIN' || el.querySelector('main')) return;
+    if (el.tagName !== 'ARTICLE' && el.querySelectorAll('article').length > 1) return;
+    el.setAttribute('data-detour-hidden', '1');
+  }
 
   // Instagram's own bottom/side navigation: the smallest block holding both the Reels and the
   // Messages links, plus the fixed bar frame around it (otherwise an empty strip stays on screen).
@@ -68,16 +81,36 @@
       if (!SUGGESTED.test(text)) continue;
       var unit = n.closest('article');
       if (!unit) {
+        // Climb to the section around the heading, but stop before anything that holds posts
+        // or is much taller than the screen (that would be the feed itself).
         unit = n;
-        for (var up = 0; up < 5 && unit.parentElement && unit.parentElement !== document.body; up++) unit = unit.parentElement;
+        for (var up = 0; up < 6; up++) {
+          var p = unit.parentElement;
+          if (!p || p === document.body || p.tagName === 'MAIN') break;
+          if (p.querySelector('article')) break;
+          if (p.getBoundingClientRect().height > window.innerHeight * 1.5) break;
+          unit = p;
+        }
       }
+      if (!unit.hasAttribute('data-detour-hidden')) stats.suggested++;
       hide(unit);
     }
   }
 
-  // Home only: keep the stories bar and posts from people you follow. A post whose header has a
-  // "Follow" button is from an account you don't follow (a suggestion); "Sponsored" is an ad.
-  // Not applied on post/comment/like pages, so those stay complete.
+  // Feed pages only: a post whose header has a "Follow" button is from an account you don't follow
+  // (a suggestion); "Ad"/"Sponsored" is an ad. Not applied on post/comment/like pages, so those
+  // stay complete. (Debug builds log what was hidden, as counts only.)
+  var stats = { follow: 0, ad: 0, suggested: 0 };
+  var lastReport = '';
+  function report() {
+    var posts = document.querySelectorAll('article');
+    var hidden = document.querySelectorAll('article[data-detour-hidden]').length;
+    var line = '[detour] page=' + location.pathname + ' posts=' + posts.length + ' hiddenPosts=' + hidden +
+      ' byFollow=' + stats.follow + ' byAd=' + stats.ad + ' bySuggested=' + stats.suggested +
+      ' hiddenOther=' + (document.querySelectorAll('[data-detour-hidden]').length - hidden);
+    if (line !== lastReport) { lastReport = line; console.log(line); }
+  }
+
   function filterHomeFeed() {
     if (location.pathname !== '/') return;
     var posts = document.querySelectorAll('article');
@@ -87,7 +120,8 @@
       var controls = a.querySelectorAll('button, div[role="button"], span, a');
       for (var j = 0; j < controls.length && j < 60; j++) {
         var t = (controls[j].textContent || '').trim();
-        if (controls[j].childElementCount <= 1 && (t === 'Follow' || t === 'Sponsored' || t === 'Paid partnership')) {
+        if (controls[j].childElementCount <= 1 && (t === 'Follow' || t === 'Ad' || t === 'Sponsored' || t === 'Paid partnership')) {
+          if (t === 'Follow') stats.follow++; else stats.ad++;
           hide(a);
           break;
         }
@@ -96,14 +130,16 @@
   }
 
   // Your own profile link in Instagram's (hidden) navigation: the link holding your picture.
+  // Only ever looks inside that navigation: falling back to the whole page once picked up the
+  // profile being *viewed* (another account) as your own.
   function ownProfileLink() {
     var reels = document.querySelector('a[href="/reels/"]');
-    var scope = document;
-    if (reels) {
-      for (var el = reels.parentElement, d = 0; el && d < 10; el = el.parentElement, d++) {
-        if (el.querySelector('a[href^="/direct/"]')) { scope = el; break; }
-      }
+    if (!reels) return null;
+    var scope = null;
+    for (var el = reels.parentElement, d = 0; el && d < 10; el = el.parentElement, d++) {
+      if (el.querySelector('a[href^="/direct/"]')) { scope = el; break; }
     }
+    if (!scope) return null;
     var links = scope.querySelectorAll('a[href]');
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute('href') || '';
@@ -146,6 +182,7 @@
     filterHomeFeed();
     hideSearchGrid();
     reportUsername();
+    report();
   }
   function schedule() {
     if (scheduled) return;

@@ -22,14 +22,14 @@ sealed class UrlDecision {
  * Which parts of instagram.com Detour Social shows. Decided by the page address, which is far
  * more stable than Instagram's page layout.
  *
- * Allowed: messages, the home page (with the stories bar; its feed is filtered to people you
- * follow by the page script), the chronological Following feed, stories, single posts with their
- * comments and likes, people's profiles, posting (new post / new story), search, login/account
- * pages. Blocked: Reels, Explore, hashtag/keyword/place discovery, and anything unrecognized.
+ * Allowed: messages, the chronological Following feed (with a stories strip on top, added by the
+ * page script), stories, single posts with their comments and likes, people's profiles, posting
+ * (new post / new story), search, login/account pages. Blocked: Reels, Explore,
+ * hashtag/keyword/place discovery, the algorithmic home feed (rewritten to Following), and
+ * anything unrecognized.
  */
 object SocialUrlPolicy {
     const val BASE = "https://www.instagram.com"
-    const val HOME = "$BASE/"
     const val MESSAGES = "$BASE/direct/inbox/"
     const val FOLLOWING = "$BASE/?variant=following"
     const val SEARCH = "$BASE/explore/search/"
@@ -76,9 +76,11 @@ object SocialUrlPolicy {
         val first = segments.firstOrNull()
 
         return when {
-            // Home: the normal home page (stories bar on top; the page script hides posts from
-            // accounts you don't follow, suggestions and ads), or the chronological Following feed.
-            first == null -> UrlDecision.Allow
+            // Home in the main view is always the chronological Following feed (friends only). The
+            // algorithmic home page is mostly suggestions and ads; it's only ever loaded inside the
+            // small stories strip on top of Following (a frame, which these page rules don't see).
+            first == null ->
+                if (query(uri)["variant"] == "following") UrlDecision.Allow else UrlDecision.Rewrite(FOLLOWING)
 
             first == "direct" -> UrlDecision.Allow
             first == "create" -> UrlDecision.Allow // posting: new post, new story
