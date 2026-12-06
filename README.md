@@ -331,7 +331,9 @@ the parts Instagram was originally for. The bottom bar has **Home · Messages ·
   follow, newest first. Instagram's own home page is mostly ads and suggested posts, so it's never
   shown. The stories bar comes from it, though: an invisible second view loads that page, reads
   only the names and pictures from its stories bar, and Detour Social draws them as its own row.
-  Tap one to watch that person's stories. Use the **+** at the top to post.
+  Tap one to watch that person's stories. Coloured rings are stories you haven't watched yet.
+  **Your story** plays your current story, or opens the story camera if you haven't posted one.
+  Use the **+** at the top to post.
 - **Messages,** including sending photos.
 - **Search** for people.
 - **Profile:** your own profile. Detour Social picks up which account you're logged into, including

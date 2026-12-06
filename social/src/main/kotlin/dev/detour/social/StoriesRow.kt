@@ -27,9 +27,18 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/** One bubble in the stories row: "Your story" or someone you follow. */
-data class StoryItem(val name: String, val imageUrl: String) {
+/**
+ * One bubble in the stories row: "Your story" or someone you follow.
+ * [owner] is whose story it is (for "Your story": your username), empty if there's no story to
+ * watch. [watched] means you've already seen it.
+ */
+data class StoryItem(val name: String, val imageUrl: String, val owner: String = "", val watched: Boolean = false) {
     val isOwn: Boolean get() = name == OWN
+    val hasStory: Boolean get() = owner.isNotEmpty()
+
+    /** The page a tap opens: the story, or (your own bubble, nothing posted) the story camera. */
+    val openUrl: String
+        get() = if (hasStory) "${SocialUrlPolicy.BASE}/stories/$owner/" else "${SocialUrlPolicy.BASE}/create/story/"
 
     companion object {
         const val OWN = "Your story"
@@ -43,9 +52,13 @@ data class StoryItem(val name: String, val imageUrl: String) {
                 val it = arr.getJSONObject(i)
                 val name = it.optString("name").trim()
                 val img = it.optString("img")
+                val watched = it.optBoolean("watched")
+                val owner = it.optString("owner").trim().lowercase().takeIf { o -> it.optBoolean("story") && SocialUrlPolicy.isUsername(o) } ?: ""
                 when {
-                    name == OWN -> StoryItem(name, img)
-                    SocialUrlPolicy.isUsername(name.lowercase()) -> StoryItem(name.lowercase(), img)
+                    name == OWN -> StoryItem(name, img, owner, watched)
+                    SocialUrlPolicy.isUsername(name.lowercase()) ->
+                        // Someone you follow is only in the bar because they have a story.
+                        StoryItem(name.lowercase(), img, owner.ifEmpty { name.lowercase() }, watched)
                     else -> null
                 }
             }.takeIf { it.isNotEmpty() }
@@ -145,7 +158,8 @@ class StoriesRow(private val context: Context, private val userAgent: String, pr
             setPadding(dp(3), dp(3), dp(3), dp(3))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setStroke(dp(2), if (item.isOwn) Color.GRAY else Color.parseColor("#C13584"))
+                // Colored ring: a story you haven't watched yet. Grey: watched, or nothing posted.
+                setStroke(dp(2), if (item.hasStory && !item.watched) Color.parseColor("#C13584") else Color.GRAY)
             }
         }
         val label = TextView(ctx).apply {

@@ -109,10 +109,7 @@ class SocialActivity : ComponentActivity() {
             addView(navButton("Profile") { openProfile() })
         }
         stories = StoriesRow(this, web.settings.userAgentString) { item ->
-            web.loadUrl(
-                if (item.isOwn) "${SocialUrlPolicy.BASE}/create/story/"
-                else "${SocialUrlPolicy.BASE}/stories/${item.name}/",
-            )
+            web.loadUrl(item.openUrl)
         }
         // The stories reader sits behind the main view at full size (invisible), so Instagram lays
         // its home page out normally; the main view covers it.
