@@ -154,7 +154,7 @@ class SocialActivity : ComponentActivity() {
             },
         )
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(SocialUrlPolicy.MESSAGES)
+        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(SocialUrlPolicy.FOLLOWING) // opens on Home
         openDebugUrl(intent)
     }
 
