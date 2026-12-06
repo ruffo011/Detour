@@ -23,7 +23,11 @@
   var CSS =
     'a[href="/reels/"], a[href^="/reels/"], ' +
     'a[href="/explore/"], a[href^="/explore/"]:not([href^="/explore/search"]), ' +
-    '[data-detour-hidden] { display: none !important; }';
+    '[data-detour-hidden] { display: none !important; }' +
+    // The "Following" title on Home is a back link to Instagram's own home feed (which this app
+    // never shows): hide its arrow and make the title plain text.
+    'a[href^="/?variant=home"] span:has(> svg[aria-label="Back"]) { display: none !important; }' +
+    'a[href^="/?variant=home"] { pointer-events: none !important; }';
 
   var SUGGESTED = /^(suggested for you|suggested posts|suggested reels|suggested threads|suggestions for you|more from instagram)$/i;
 
