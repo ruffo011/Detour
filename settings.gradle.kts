@@ -25,3 +25,4 @@ include(":ipc")       // shared signature permission + guard<->filter contract
 include(":guard")     // main app: all personal data, NO network permission
 include(":filter")    // browser-only DNS filter VPN: knows only the blocklist
 include(":social")    // locked-down Instagram (website in a WebView): DMs, friends, no Reels/Explore
+include(":tube")      // locked-down YouTube (website in a WebView): subscriptions, search, library; no Shorts

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Detour Tube: YouTube's own mobile website in a WebView, limited to your subscriptions, search,
+  your library and the videos you choose. Shorts, recommendations and autoplay are removed.
+
+  It needs INTERNET to load youtube.com, which is why it's its own app: Detour (guard) must never
+  have network access. It doesn't talk to Detour, Detour Filter or Detour Social, has no
+  analytics, and never reads your password (you sign in on Google's own page).
+
+  Deliberately NO http/https VIEW intent filters: Detour treats any app that opens arbitrary web
+  links as a browser and blocks it.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.DetourTube">
+
+        <activity
+            android:name=".TubeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
