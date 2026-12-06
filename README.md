@@ -338,7 +338,8 @@ the parts Instagram was originally for. The bottom bar has **Home · Messages ·
 - **Search** for people.
 - **Profile:** your own profile. Detour Social picks up which account you're logged into, including
   after switching accounts.
-- **Posts' comments and likes,** stories, people's profiles.
+- **Posts' comments and likes,** stories, people's profiles, and the **heart** on Home: who liked
+  and commented on your posts and stories (suggested accounts hidden).
 - **Posting:** new posts and stories (the phone's photo picker opens).
 
 **Blocked:** Instagram's algorithmic home feed, the Reels feed, the Explore grid, hashtag, keyword and place feeds, and "Suggested

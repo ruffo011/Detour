@@ -48,6 +48,12 @@ class SocialUrlPolicyTest {
     }
 
     @Test
+    fun notificationsAreAllowed() {
+        // The heart: who liked and commented on your posts.
+        assertAllowed("/notifications/")
+    }
+
+    @Test
     fun storiesPostsProfilesAndSearchAreAllowed() {
         assertAllowed("/stories/some.friend/3141592653/")
         assertAllowed("/p/Cx1AbCdEf/")
@@ -93,7 +99,7 @@ class SocialUrlPolicyTest {
 
     @Test
     fun unknownSectionsAreBlocked() {
-        assertBlocked("/notifications/")
+        assertBlocked("/your_activity/")
         assertBlocked("/some.friend/feed/unknown/")
         assertBlocked("/some.friend/p/") // no post ID
         assertBlocked("/a-b-c/") // not a valid username

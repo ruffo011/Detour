@@ -41,7 +41,7 @@ object SocialUrlPolicy {
         "direct", "stories", "p", "reel", "reels", "tv", "explore", "accounts", "challenge",
         "about", "legal", "developer", "web", "api", "graphql", "ajax", "oauth", "emails", "session",
         "create", "notifications", "your_activity", "threads", "lite", "download",
-        // note: "create" is reserved (not a username) but allowed below as its own section
+        // note: "create" and "notifications" are reserved (not usernames) but allowed below as their own sections
     )
 
     /** Second segments allowed on a profile (a person's own posts and lists, never a discovery feed). */
@@ -84,6 +84,7 @@ object SocialUrlPolicy {
 
             first == "direct" -> UrlDecision.Allow
             first == "create" -> UrlDecision.Allow // posting: new post, new story
+            first == "notifications" -> UrlDecision.Allow // the heart: likes and comments on your posts
             first == "stories" -> UrlDecision.Allow
             first == "p" && segments.size >= 2 -> UrlDecision.Allow
 
