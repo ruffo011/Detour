@@ -173,6 +173,21 @@
     for (var i = 0; i < tiles.length; i++) hide(tiles[i]);
   }
 
+  // Opening a story by its address (which the stories row does) makes Instagram ask "View as
+  // <you>? ... will be able to see that you viewed their story" every time. You chose to open
+  // it, so press its "View story" button. Only that exact button, only on story pages.
+  function confirmStoryView() {
+    if (location.pathname.toLowerCase().indexOf('/stories/') !== 0) return;
+    var buttons = document.querySelectorAll('div[role="button"], button');
+    for (var i = 0; i < buttons.length; i++) {
+      var b = buttons[i];
+      if (b.childElementCount === 0 && (b.textContent || '').trim() === 'View story' && b.offsetParent) {
+        b.click();
+        return;
+      }
+    }
+  }
+
   var scheduled = false;
   function apply() {
     if (isQuietPage()) return;
@@ -181,6 +196,7 @@
     hideSuggestions();
     filterHomeFeed();
     hideSearchGrid();
+    confirmStoryView();
     reportUsername();
     report();
   }
