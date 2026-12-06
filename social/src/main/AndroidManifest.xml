@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Detour Social: Instagram's own website in a WebView, limited to messages, friends' posts,
+  Detour Gram: Instagram's own website in a WebView, limited to messages, friends' posts,
   stories, profiles and search. Reels, Explore and suggestions are blocked.
 
   It needs INTERNET to load instagram.com, which is why it's its own app: Detour (guard) must

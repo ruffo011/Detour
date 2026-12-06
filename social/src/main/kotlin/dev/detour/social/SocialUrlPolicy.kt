@@ -19,7 +19,7 @@ sealed class UrlDecision {
 }
 
 /**
- * Which parts of instagram.com Detour Social shows. Decided by the page address, which is far
+ * Which parts of instagram.com Detour Gram shows. Decided by the page address, which is far
  * more stable than Instagram's page layout.
  *
  * Allowed: messages, the chronological Following feed (with a stories strip on top, added by the
@@ -90,7 +90,7 @@ object SocialUrlPolicy {
 
             // A reel someone sends you opens as a single post, not in the swipeable Reels player.
             (first == "reel" || first == "tv") && segments.size >= 2 -> UrlDecision.Rewrite("$BASE/p/${original[1]}/")
-            first == "reel" || first == "reels" -> UrlDecision.Block(MESSAGES, "Reels aren't available in Detour Social.")
+            first == "reel" || first == "reels" -> UrlDecision.Block(MESSAGES, "Reels aren't available in Detour Gram.")
 
             // Search for people is fine; the Explore grid and hashtag/place feeds are discovery feeds.
             // Instagram forwards hashtag pages to keyword results (/explore/search/keyword/…), which
@@ -98,7 +98,7 @@ object SocialUrlPolicy {
             first == "explore" && segments.getOrNull(1) == "search" && segments.getOrNull(2) == "keyword" ->
                 UrlDecision.Block(SEARCH, "Keyword and hashtag results aren't available. Search finds people.")
             first == "explore" && segments.getOrNull(1) == "search" -> UrlDecision.Allow
-            first == "explore" -> UrlDecision.Block(MESSAGES, "Explore isn't available in Detour Social.")
+            first == "explore" -> UrlDecision.Block(MESSAGES, "Explore isn't available in Detour Gram.")
 
             first == "accounts" || first == "challenge" -> UrlDecision.Allow
 
@@ -111,7 +111,7 @@ object SocialUrlPolicy {
             first !in RESERVED && USERNAME.matches(first) && (segments.size == 1 || segments[1] in PROFILE_TABS) ->
                 UrlDecision.Allow
 
-            else -> UrlDecision.Block(MESSAGES, "That part of Instagram isn't available in Detour Social.")
+            else -> UrlDecision.Block(MESSAGES, "That part of Instagram isn't available in Detour Gram.")
         }
     }
 

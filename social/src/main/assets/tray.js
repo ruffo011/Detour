@@ -1,4 +1,4 @@
-// Detour Social: reads the stories bar from Instagram's home page, which is loaded in an
+// Detour Gram: reads the stories bar from Instagram's home page, which is loaded in an
 // invisible view. Returns JSON {ok, items:[{name, img, owner, story, watched}]}: just the names,
 // profile-picture addresses and story state shown in the bar. Nothing else on the page is read. Evaluated by StoriesRow.kt.
 (function () {

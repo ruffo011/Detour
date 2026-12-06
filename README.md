@@ -9,7 +9,7 @@ Play Store. It is four apps built from this one project:
 |---|---|---|---|
 | **Detour** (`guard`) | `dev.detour.guard` | Everything personal: which apps you use, check-ins, alternatives, intentions | **No.** The build fails if it ever gets network permission |
 | **Detour Filter** (`filter`) | `dev.detour.filter` | Only the list of blocked domains | Yes, only to forward DNS lookups for Chrome |
-| **Detour Social** (`social`) | `dev.detour.social` | Your Instagram login session (cookies), like any browser | Yes, only to instagram.com |
+| **Detour Gram** (`social`) | `dev.detour.social` | Your Instagram login session (cookies), like any browser | Yes, only to instagram.com |
 | **Detour Tube** (`tube`) | `dev.detour.tube` | Your YouTube/Google login session (cookies), like any browser | Yes, only to youtube.com (and Google's sign-in pages) |
 
 No Accessibility service, no Device Admin, no analytics, ads or crash reporting.
@@ -324,20 +324,20 @@ screen says it's ready, once a week. It's never a notification. It shows:
   stayed well under it, an opens limit set at your busiest day, or allowed hours trimmed to the
   hours you actually used (with an hour of slack). Nothing is suggested during the observe week.
 
-## 14. Detour Social: Instagram for friends only
+## 14. Detour Gram: Instagram for friends only
 
 A third app that shows **Instagram's own website** with the attention traps removed. It keeps
 the parts Instagram was originally for. The bottom bar has **Home · Messages · Search · Profile**:
 - **Home:** the **stories bar** on top, then the **Following** feed: posts from people you
   follow, newest first. Instagram's own home page is mostly ads and suggested posts, so it's never
   shown. The stories bar comes from it, though: an invisible second view loads that page, reads
-  only the names and pictures from its stories bar, and Detour Social draws them as its own row.
+  only the names and pictures from its stories bar, and Detour Gram draws them as its own row.
   Tap one to watch that person's stories. Coloured rings are stories you haven't watched yet.
   **Your story** plays your current story, or opens the story camera if you haven't posted one.
   Use the **+** at the top to post.
 - **Messages,** including sending photos.
 - **Search** for people.
-- **Profile:** your own profile. Detour Social picks up which account you're logged into, including
+- **Profile:** your own profile. Detour Gram picks up which account you're logged into, including
   after switching accounts.
 - **Posts' comments and likes,** stories, people's profiles, and the **heart** on Home: who liked
   and commented on your posts and stories (suggested accounts hidden).
@@ -354,12 +354,12 @@ player. Links to other websites open in Chrome, where Detour Filter applies.
   addresses and labels, not Instagram's ever-changing style names. If Instagram redesigns its site,
   the address blocking keeps working, but a "Suggested" section might reappear until the script is
   updated. The hiding assumes English as Instagram's language.
-- You log in on Instagram's own login page. Detour Social never reads the password, runs nothing of
+- You log in on Instagram's own login page. Detour Gram never reads the password, runs nothing of
   its own on login or security-check pages, has no analytics, and doesn't talk to the other apps.
 - It needs internet, so it's its own app: Detour (guard) must never have network access.
 - The Following feed has no cap: it continues into older posts from people you follow.
 
-**In Detour**, Detour Social is suggested as **Allowed**, with no pause and no budget, because its
+**In Detour**, Detour Gram is suggested as **Allowed**, with no pause and no budget, because its
 limits are built in. The real Instagram app stays Distracting.
 
 **Install:** in Android Studio pick **social** and press **Run ▶**, or run:
@@ -425,7 +425,7 @@ ipc/       Android library merged into both apps: the signature permission and t
            guard <-> filter contract.
 guard/     The Detour app. All personal data. No network permission.
 filter/    The Detour Filter app. Browser-only DNS VPN. Knows only the blocklist.
-social/    The Detour Social app. Instagram's website in a WebView, limited to messages,
+social/    The Detour Gram app. Instagram's website in a WebView, limited to messages,
            friends' posts, stories, profiles and search.
 tube/      The Detour Tube app. YouTube's website in a WebView, limited to your subscriptions,
            search, videos, channels and your library. No Shorts, no suggestions.

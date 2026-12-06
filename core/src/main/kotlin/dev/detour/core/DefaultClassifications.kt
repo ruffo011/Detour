@@ -27,7 +27,7 @@ object DefaultClassifications {
     )
 
     /** Suggested Allowed apps (editable). Banking apps are picked during onboarding. */
-    /** Detour Social: the locked-down Instagram (messages and friends only). Its limits are built in. */
+    /** Detour Gram: the locked-down Instagram (messages and friends only). Its limits are built in. */
     const val SOCIAL = "dev.detour.social"
 
     /** Detour Tube: the locked-down YouTube (subscriptions, search, library; no Shorts). */

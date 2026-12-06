@@ -1,6 +1,6 @@
 package dev.detour.tube
 
-/** The page background the app's own bars copy. Pure; unit-tested. (Same as Detour Social's.) */
+/** The page background the app's own bars copy. Pure; unit-tested. (Same as Detour Gram's.) */
 object PageColors {
     /** YouTube's page background in dark mode: the default until a page reports its own. */
     const val YOUTUBE_DARK: Int = 0xFF0F0F0F.toInt()

@@ -4,7 +4,7 @@
   your library and the videos you choose. Shorts, recommendations and autoplay are removed.
 
   It needs INTERNET to load youtube.com, which is why it's its own app: Detour (guard) must never
-  have network access. It doesn't talk to Detour, Detour Filter or Detour Social, has no
+  have network access. It doesn't talk to Detour, Detour Filter or Detour Gram, has no
   analytics, and never reads your password (you sign in on Google's own page).
 
   Deliberately NO http/https VIEW intent filters: Detour treats any app that opens arbitrary web

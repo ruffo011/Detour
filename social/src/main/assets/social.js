@@ -1,4 +1,4 @@
-// Detour Social page script: hides Reels/Explore entry points and "Suggested" sections on
+// Detour Gram page script: hides Reels/Explore entry points and "Suggested" sections on
 // Instagram's website. Runs at document start on instagram.com and again after each page load
 // (idempotent). It never touches login or security-check pages and never reads any form field.
 //
@@ -52,7 +52,7 @@
 
   // Instagram's own bottom/side navigation: the smallest block holding both the Reels and the
   // Messages links, plus the fixed bar frame around it (otherwise an empty strip stays on screen).
-  // Detour Social has its own native navigation instead.
+  // Detour Gram has its own native navigation instead.
   function hideInstagramNav() {
     var reels = document.querySelectorAll('a[href="/reels/"]');
     for (var i = 0; i < reels.length; i++) {

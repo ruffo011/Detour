@@ -70,7 +70,7 @@ class TubeActivity : ComponentActivity() {
             settings.mediaPlaybackRequiresUserGesture = true // nothing plays by itself
             settings.setSupportMultipleWindows(false)
             settings.cacheMode = WebSettings.LOAD_DEFAULT
-            // Look like regular mobile Chrome (drop the WebView marker), as Detour Social does.
+            // Look like regular mobile Chrome (drop the WebView marker), as Detour Gram does.
             settings.userAgentString = settings.userAgentString
                 .replace("; wv", "")
                 .replace(Regex("Version/\\d+(\\.\\d+)* "), "")

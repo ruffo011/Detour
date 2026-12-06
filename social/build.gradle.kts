@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// Signed with the same key as guard and filter (see README "Signing"). Detour Social doesn't use
+// Signed with the same key as guard and filter (see README "Signing"). Detour Gram doesn't use
 // the shared permission, but one key for all three keeps updates and backups simple.
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
